@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <title>Detail — {{ name }}</title>
+    <style>
+      body { font-family: system-ui, Arial, sans-serif; margin: 20px; }
+      .layout { display:grid; grid-template-columns: 420px 1fr; gap: 16px; align-items:flex-start; }
+      .panel { border:1px solid #ddd; border-radius:12px; padding:12px; }
+      .kpi { display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; }
+      .kpi .box { border:1px solid #ccc; border-radius:10px; padding:10px; text-align:center; }
+      .list { max-height: 300px; overflow:auto; }
+      .plate { font-family: monospace; font-size: 18px; padding: 2px 6px; background:#111; color:#0f0; border-radius:6px; }
+      a { color:#333; }
+      .muted { color:#666; font-size:12px; }
+      .status-ok { color:#0a0; }
+      .status-violation { color:#c00; }
+      .status-unknown { color:#06c; }
+    </style>
+  </head>
+  <body>
+    <p><a href="{{ url_for('index') }}">&larr; Kembali</a></p>
+    <h2>Detail: {{ name }}</h2>
+    <div class="layout">
+      <!-- Panel kiri: Detail -->
+      <div class="panel">
+        <h3>Ringkasan</h3>
+        <div class="kpi">
+          <div class="box">
+            <div class="muted">Mobil</div>
+            <div id="kpi-car" style="font-size:22px;">0</div>
+          </div>
+          <div class="box">
+            <div class="muted">Motor</div>
+            <div id="kpi-motor" style="font-size:22px;">0</div>
+          </div>
+          <div class="box">
+            <div class="muted">Pelanggaran Mobil</div>
+            <div id="kpi-carvio" style="font-size:22px;">0</div>
+          </div>
+          <div class="box">
+            <div class="muted">Pelanggaran Motor</div>
+            <div id="kpi-motorvio" style="font-size:22px;">0</div>
+          </div>
+        </div>
+
+        <h3 style="margin-top:16px;">Objek Terakhir</h3>
+        <div class="list" id="obj-list"><em class="muted">Menunggu data…</em></div>
+
+        <h3 style="margin-top:16px;">Pelat Terdeteksi</h3>
+        <div class="list" id="plate-list"><em class="muted">Menunggu data…</em></div>
+
+        <div class="muted" style="margin-top:10px;">Frame: <span id="frame-num">0</span></div>
+      </div>
+
+      <!-- Panel kanan: Stream -->
+      <div class="panel">
+        <img src="{{ url_for('detail.video_feed', idx=idx) }}" alt="stream" style="width:100%; height:auto; border-radius:8px; background:#000;">
+      </div>
+    </div>
+
+    <script>
+      const objList = document.getElementById('obj-list');
+      const plateList = document.getElementById('plate-list');
+
+      function statusClass(s) {
+        if (s === 'VIOLATION') return 'status-violation';
+        if (s === 'OK') return 'status-ok';
+        return 'status-unknown';
+      }
+
+      const es = new EventSource("{{ url_for('detail.details_events', idx=idx) }}");
+      es.onmessage = (e) => {
+        const d = JSON.parse(e.data);
+
+        // KPIs
+        document.getElementById('kpi-car').textContent    = d.total_car || 0;
+        document.getElementById('kpi-motor').textContent  = d.total_motor || 0;
+        document.getElementById('kpi-carvio').textContent = d.total_car_violation || 0;
+        document.getElementById('kpi-motorvio').textContent = d.total_motor_violation || 0;
+        document.getElementById('frame-num').textContent  = d.frame || 0;
+
+        // Objek terakhir
+        if (d.objects && d.objects.length) {
+          objList.innerHTML = '';
+          d.objects.forEach(o => {
+            const li = document.createElement('div');
+            li.style.borderBottom = '1px solid #eee';
+            li.style.padding = '6px 2px';
+            const vio = (o.violations && o.violations.length) ? ` (${o.violations.join(', ')})` : '';
+            li.innerHTML = `<strong>${o.type}</strong> — <span class="${statusClass(o.status)}">${o.status}</span>` +
+                           `${o.plate ? ' — <span class="plate">'+o.plate+'</span>' : ''}` + vio;
+            objList.appendChild(li);
+          });
+        }
+
+        // Pelat terdeteksi
+        if (d.plates && d.plates.length) {
+          plateList.innerHTML = '';
+          d.plates.forEach(p => {
+            const div = document.createElement('div');
+            div.style.borderBottom = '1px solid #eee';
+            div.style.padding = '6px 2px';
+            const t = new Date((p.t||0)*1000).toLocaleTimeString();
+            div.innerHTML = `<span class="plate">${p.plate}</span> <span class="muted">— frame ${p.frame} • ${t}</span>`;
+            plateList.appendChild(div);
+          });
+        }
+      };
+    </script>
+  </body>
+</html>

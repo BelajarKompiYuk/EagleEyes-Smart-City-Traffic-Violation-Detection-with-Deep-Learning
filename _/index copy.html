@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <title>Deteksi Pelanggaran — Streams</title>
+    <style>
+      body { font-family: system-ui, Arial, sans-serif; margin: 20px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
+      .card { border: 1px solid #ddd; border-radius: 10px; padding: 12px; }
+      img { width: 100%; height: auto; background:#000; }
+      h3 { margin: 0 0 8px 0; font-size: 16px; }
+    </style>
+  </head>
+  <body>
+    <h1>Stream Video (YOLO)</h1>
+    <div class="grid">
+      {% for name in video_files %}
+        <div class="card">
+          <h3>{{ name }}</h3>
+          <img src="{{ url_for('video_feed', idx=loop.index0) }}" alt="stream {{ name }}">
+        </div>
+      {% endfor %}
+    </div>
+  </body>
+</html>
